@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Physio Platform Tech Deck</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a technical walkthrough for a client, calm and exact
+   IDEA a transit map: the patient's recovery is one line, modules are coloured lines, stations are steps
+   PICTURE the line itself on the cover; a live on-device pose engine; a clickable system map
+   COLOUR white ground, ink, line colours blue (patient/device), amber (vision), red (clinical safety), green (recovery/clinician)
+   TYPE Figtree 800 for titles, Figtree 400-600 for text
+   LAYOUT fixed 16:9 stage scaled to the window; title top-left, the working picture fills the rest */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#121519,#eef1f5);--mute:light-dark(#5a6472,#9ba6b5);--rule:light-dark(#e3e6ea,#262d37);--soft:light-dark(#f3f5f7,#161b22);--blue:light-dark(#0a5cff,#5b93ff);--red:light-dark(#e6261f,#ff6159);--amber:#ffb400;--green:light-dark(#00a05a,#30c483);--grey:light-dark(#8a94a3,#6d7787);--on:light-dark(#ffffff,#0e1116)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:22px/1.45 Figtree,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+.deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--k,.5));transform-origin:center;background:var(--bg)}
+.slide{position:absolute;inset:0;padding:72px 104px 116px;display:none;flex-direction:column}
+.slide.on{display:flex}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h2{font-size:48px;max-width:1300px}
+h3{font-size:30px}
+.lede{color:var(--mute);margin:14px 0 0;max-width:1120px}
+.small{font-size:17px;color:var(--mute)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:8px}
+.tag{display:inline-block;font-size:15px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;line-height:1.3}
+.t-mvp{background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.t-p2{background:color-mix(in srgb,var(--amber) 26%,transparent);color:light-dark(#7a5600,#ffd166)}
+.t-p3{background:var(--soft);color:var(--mute);box-shadow:inset 0 0 0 1.5px var(--rule)}
+.t-red{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.t-green{background:color-mix(in srgb,var(--green) 16%,transparent);color:var(--green)}
+.seg{display:inline-flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{white-space:nowrap;padding:9px 18px;border-radius:9px;font-size:18px;font-weight:600;color:var(--mute);min-height:44px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--on)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="deck" id="deck" aria-roledescription="slide deck">
+
+<!-- 1 COVER -->
+<style>
+#cover{padding:0}
+#cover .txt{position:absolute;left:104px;bottom:210px;white-space:nowrap}
+#cover h1{font-size:96px;letter-spacing:-.035em;line-height:.98}
+#cover .sub{margin-top:30px;font-size:28px;color:var(--mute);font-weight:500}
+#cover .rule{position:absolute;left:104px;top:96px;display:flex;gap:6px}
+#cover .rule i{display:block;width:56px;height:8px;border-radius:4px}
+#cover .when{position:absolute;left:104px;bottom:124px;font-size:19px;color:var(--mute)}
+#coverFig{position:absolute;right:96px;top:56px;width:620px;height:760px}
+#coverFig .cap{font-size:17px;font-weight:600;fill:var(--mute)}
+#coverFig .deg{font-size:40px;font-weight:800;fill:var(--blue);letter-spacing:-.02em}
+</style>
+<section class="slide on" id="cover" data-title="Cover">
+  <div class="rule" aria-hidden="true"><i style="background:var(--blue)"></i><i style="background:var(--amber)"></i><i style="background:var(--red)"></i><i style="background:var(--green)"></i></div>
+  <div class="txt">
+    <h1>AI Physiotherapy<br>Platform</h1>
+    <p class="sub">Technical overview</p>
+  </div>
+  <p class="when">December 2026</p>
+  <svg id="coverFig" viewBox="0 0 620 760" role="img" aria-label="A body tracked with 33 pose landmarks while the shoulder rises, with the range of motion measured at 150 degrees"></svg>
+</section>
+
+<!-- 2 PURPOSE -->
+<style>
+#purpose .body{display:grid;grid-template-columns:380px minmax(0,1fr);gap:96px;margin-top:56px;flex:1}
+#purpose .stat{border-top:8px solid var(--red);padding-top:22px}
+#purpose .big{white-space:nowrap;font-size:150px;font-weight:800;line-height:.9;letter-spacing:-.04em}
+#purpose .big span{font-size:48px;color:var(--mute);letter-spacing:-.02em}
+#purpose .stat p{margin:18px 0 0;font-size:22px}
+#purpose .rows{display:grid;grid-template-columns:200px minmax(0,1fr) minmax(0,1fr);align-content:start}
+#purpose .rows>div{padding:28px 28px 30px 0;border-top:1.5px solid var(--rule);font-size:22px;line-height:1.4}
+#purpose .rows .hd{border-top:0;padding-top:0;font-size:17px;font-weight:700;color:var(--mute)}
+#purpose .who{font-weight:800;font-size:24px}
+#purpose .now{color:var(--mute)}
+#purpose .fix{border-left:6px solid var(--green)!important;padding-left:20px!important}
+</style>
+<section class="slide" id="purpose" data-title="Purpose">
+  <h2>Recovery happens at home, between visits, where nobody is measuring it</h2>
+  <div class="body">
+    <div class="stat">
+      <div class="big">0.6<span> / 10k</span></div>
+      <p>physiotherapists per 10,000 people in India, against the WHO-recommended 1.</p>
+      <p class="small">Reported by BioSpectrum India, January 2025.</p>
+    </div>
+    <div class="rows">
+      <div class="hd"></div><div class="hd">Today</div><div class="hd fix" style="border-left-color:transparent!important">With the platform</div>
+      <div class="who">Patient</div>
+      <div class="now">Exercises at home with no feedback. Form drifts, people drop off.</div>
+      <div class="fix">Live form cues, counted reps, one place for the plan.</div>
+      <div class="who">Physio&shy;therapist</div>
+      <div class="now">Starts every assessment from scratch. Blind between sessions.</div>
+      <div class="fix">Pain map, history and baseline range of motion before the first call.</div>
+      <div class="who">Clinic</div>
+      <div class="now">Capacity tied to in-person hours. Outcomes hard to show.</div>
+      <div class="fix">More patients per therapist, with a measured record for each.</div>
+  </div>
+</section>
+
+<!-- 3 FUNCTIONALITY -->
+<style>
+#functionality .body{display:grid;grid-template-columns:400px minmax(0,1fr);gap:88px;margin-top:48px;flex:1}
+#modList{position:relative;display:flex;flex-direction:column;gap:20px}
+#modList::before{content:"";position:absolute;left:21px;top:28px;bottom:28px;width:8px;background:var(--rule);border-radius:4px}
+#modList button{position:relative;display:flex;align-items:center;gap:22px;padding:10px 14px 10px 0;min-height:68px;border-radius:12px;text-align:left;font-size:24px;font-weight:600;color:var(--mute)}
+#modList button i{flex:none;width:50px;height:50px;border-radius:50%;background:var(--bg);border:8px solid var(--c);display:block}
+#modList button[aria-pressed=true]{color:var(--ink);font-weight:800}
+#modList button[aria-pressed=true] i{background:var(--c)}
+#modList button:hover{color:var(--ink)}
+#modPanel{border-left:10px solid var(--c,var(--blue));padding:6px 0 0 40px}
+#modPanel .p{color:var(--mute);margin:10px 0 18px;font-size:23px}
+#modPanel .runs{font-size:18px;margin-bottom:18px}
+#modPanel ul{list-style:none;margin:0;padding:0;display:grid;gap:0}
+#modPanel li{display:flex;justify-content:space-between;gap:24px;align-items:baseline;padding:13px 0;border-top:1.5px solid var(--rule);font-size:22px}
+.legend{display:flex;gap:16px;align-items:center;margin-top:auto;font-size:17px;color:var(--mute)}
+</style>
+<section class="slide" id="functionality" data-title="Functionality">
+  <h2>Six modules, one patient record</h2>
+  <div class="body">
+    <div id="modList" role="group" aria-label="Modules"></div>
+    <div id="modPanel" aria-live="polite"></div>
+  </div>
+  <div class="legend"><span class="tag t-mvp">MVP</span>in the 8-week build <span class="tag t-p2">Phase 2</span>clinical tier <span class="tag t-p3">Phase 3</span>integrations</div>
+</section>
+
+<!-- 4 JOURNEY -->
+<style>
+#journey .track{position:relative;margin:44px 0 0;display:grid;grid-template-columns:150px repeat(8,minmax(0,1fr))}
+#journey .track button:first-of-type{grid-column-start:2}
+.lanes{display:grid;grid-template-columns:150px repeat(8,minmax(0,1fr));margin-top:22px}
+.lanes>div{height:44px;display:flex;align-items:center;justify-content:center;background-image:linear-gradient(var(--rule),var(--rule));background-size:100% 2px;background-position:center;background-repeat:no-repeat}
+.lanes .ll{justify-content:flex-start;background-image:none;font-size:18px;font-weight:700;color:var(--mute)}
+.lanes .sel{background-color:var(--soft)}
+.lanes i{width:22px;height:22px;border-radius:50%;background:var(--c)}
+#journey .rail{position:absolute;left:calc(150px + (100% - 150px)/16);right:calc((100% - 150px)/16);top:26px;height:12px;border-radius:6px;background:var(--rule);overflow:hidden}
+#journey .rail b{display:block;height:100%;background:var(--ink);width:0;transition:width .45s ease}
+#journey .st{position:relative;display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 6px;text-align:center;font-size:19px;font-weight:600;color:var(--mute);min-height:44px}
+#journey .st i{width:64px;height:64px;border-radius:50%;background:var(--bg);border:8px solid var(--c);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:22px;color:var(--ink)}
+#journey .st[aria-pressed=true]{color:var(--ink);font-weight:800}
+#journey .st[aria-pressed=true] i{background:var(--c);color:#fff}
+#journey .detail{display:grid;grid-template-columns:150px repeat(3,minmax(0,1fr));gap:36px;margin-top:26px;padding-top:24px;border-top:1.5px solid var(--rule)}
+#journey .detail h4{margin:0 0 8px;font-size:17px;color:var(--mute);font-weight:700}
+#journey .detail p{margin:0;font-size:22px}
+#journey .ctl{display:flex;gap:14px;align-items:center;margin-top:auto}
+#journey .play{min-height:48px;padding:0 22px;border-radius:12px;background:var(--ink);color:var(--on);font-weight:700;font-size:19px}
+#journey .where{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<section class="slide" id="journey" data-title="Patient journey">
+  <h2>From first pain report to recovery in eight steps</h2>
+    <div class="track" id="jTrack"><div class="rail"><b id="jRail"></b></div></div>
+  <div class="lanes" id="jLanes"></div>
+  <div class="detail" id="jDetail" aria-live="polite"></div>
+  <div class="ctl"><button class="play" id="jPlay">Play the journey</button><span class="small">Or click any station.</span></div>
+</section>
+
+<!-- 5 ARCHITECTURE -->
+<style>
+#architecture .body{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:64px;flex:1}
+#archSvg{width:100%;height:600px;display:block}
+#archSvg .node{cursor:pointer}
+#archSvg .node rect{fill:var(--bg);stroke:var(--ink);stroke-width:2}
+#archSvg .node:hover rect{stroke-width:3.5}
+#archSvg .node.sel rect{fill:var(--ink)}
+#archSvg .node.sel text{fill:var(--on)}
+#archSvg .node:focus-visible{outline:none}
+#archSvg .node:focus-visible rect{stroke:var(--blue);stroke-width:4}
+#archSvg text{font-family:inherit}
+#archPanel{border-top:10px solid var(--c,var(--blue));padding-top:20px}
+#archPanel .z{font-size:17px;font-weight:700;color:var(--mute)}
+#archPanel h3{margin:6px 0 14px}
+#archPanel p{margin:0;font-size:21px;line-height:1.5}
+#archPanel .key{margin-top:26px;padding-top:18px;border-top:1.5px solid var(--rule);font-size:17px;color:var(--mute)}
+</style>
+<section class="slide" id="architecture" data-title="Architecture">
+  <h2>Video stays on the phone. Only measurements reach the cloud.</h2>
+  <div class="body" style="margin-top:34px">
+    <svg id="archSvg" viewBox="0 0 1000 640" role="img" aria-label="System map: patient phone, cloud in India, clinician portal and external services, connected by labelled data flows"></svg>
+    <div id="archPanel" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- 6 VISION DEMO -->
+<style>
+#vision .body{display:grid;grid-template-columns:330px minmax(0,1fr);gap:88px;margin-top:30px;flex:1}
+#vision .phone{width:330px;height:604px;border-radius:46px;background:#0b0d10;padding:10px;box-shadow:0 0 0 2px var(--rule)}
+#visCanvas{width:310px;height:584px;border-radius:36px;display:block;background:#12161c}
+#vision .pipe{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin-bottom:34px}
+#vision .pipe div{position:relative;padding:14px 22px 14px 18px;background:var(--soft);font-size:17px;line-height:1.3;clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%,16px 50%)}
+#vision .pipe div:first-child{clip-path:polygon(0 0,calc(100% - 16px) 0,100% 50%,calc(100% - 16px) 100%,0 100%)}
+#vision .pipe b{display:block;font-size:19px}
+#vision .pipe .dev{background:color-mix(in srgb,var(--amber) 22%,var(--bg))}
+#vision .ctl{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:30px}
+#vision .ctl .pp{min-height:44px;padding:0 18px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--rule);font-weight:700;font-size:18px}
+#vision .figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1.5px solid var(--rule);border-bottom:1.5px solid var(--rule)}
+#vision .figs div{padding:20px 18px 22px 0}
+#vision .figs span{display:block;font-size:17px;color:var(--mute)}
+#vision .figs b{font-size:44px;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#vision .out{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:40px;margin-top:28px}
+#vision pre{margin:0;padding:16px 20px;background:var(--soft);border-radius:12px;font:15px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;height:196px}
+#vision .bytes{font-size:19px}
+#vision .bytes b{font-size:34px;display:block;letter-spacing:-.02em}
+</style>
+<section class="slide" id="vision" data-title="On-device vision">
+  <h2>From camera frame to clinical number, on the phone</h2>
+  <div class="body">
+    <div>
+      <div class="phone"><canvas id="visCanvas" width="680" height="1280" aria-label="Simulated phone camera with a tracked body, joint angle and form cue"></canvas></div>
+    </div>
+    <div>
+      <div class="pipe" aria-label="Processing pipeline">
+        <div class="dev"><b>Camera</b>native capture</div>
+        <div class="dev"><b>Landmarks</b>33 points</div>
+        <div class="dev"><b>Angles</b>joint geometry</div>
+        <div class="dev"><b>Reps</b>state machine</div>
+        <div><b>Cues</b>on screen</div>
+      </div>
+      <div class="ctl">
+        <div class="seg" id="visEx" role="group" aria-label="Exercise">
+          <button data-ex="squat" aria-pressed="true">Squat</button>
+          <button data-ex="abd" aria-pressed="false">Shoulder abduction</button>
+          <button data-ex="knee" aria-pressed="false">Seated knee extension</button>
+        </div>
+        <button class="pp" id="visPlay">Pause</button>
+      </div>
+      <div class="figs">
+        <div><span id="fAngL">Knee flexion</span><b id="fAng">0°</b></div>
+        <b id="fPeak" hidden></b>
+        <div><span>Reps</span><b id="fReps">0 / 10</b></div>
+        <div><span>Form</span><b id="fForm" style="font-size:30px">Tracking</b></div>
+      </div>
+      <div class="out">
+        <div><div class="small" style="margin-bottom:8px">Sent to the cloud after each rep</div><pre id="fJson">{ }</pre></div>
+        <div class="bytes"><b id="fBytes">0 bytes</b>per rep, as JSON<br><br><b>0 frames</b>of video uploaded</div>
+      </div>
+      <p class="small" style="margin-top:18px">Generated figure. The angle, rep and form logic is the real calculation.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 STACK -->
+<style>
+#stack .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:48px 64px;margin-top:52px}
+#stack .grid div{border-top:6px solid var(--c);padding-top:16px}
+#stack .l{font-size:17px;font-weight:700;color:var(--mute)}
+#stack .c{display:block;font-size:25px;font-weight:800;letter-spacing:-.01em;margin:4px 0 6px;line-height:1.2}
+#stack .w{margin:0;font-size:19px;line-height:1.4}
+#stack .i{margin:6px 0 0;font-size:16px;color:var(--mute)}
+</style>
+<section class="slide" id="stack" data-title="Stack">
+  <h2>Proven, mostly open-source parts the client will own</h2>
+  <div class="grid" id="stackGrid"></div>
+</section>
+
+<!-- 8 SAFETY -->
+<style>
+#safety .body{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:80px;margin-top:44px;flex:1}
+#safety svg{width:100%;height:560px;display:block}
+#safety ol{margin:0;padding:0;list-style:none;display:grid;gap:0}
+#safety li{padding:18px 0;border-top:1.5px solid var(--rule);font-size:21px}
+#safety li b{display:block;font-size:22px;margin-bottom:2px}
+#safety .samd{margin-top:26px;padding:16px 18px;background:var(--soft);border-radius:12px;font-size:18px}
+</style>
+<section class="slide" id="safety" data-title="Clinical safety">
+  <h2>AI drafts. Rules escalate. Clinicians decide.</h2>
+  <div class="body">
+    <svg viewBox="0 0 900 560" role="img" aria-label="Patient input goes to a rules engine; red flags route straight to urgent guidance; otherwise AI writes a draft that a clinician must approve before the patient sees it; every step is written to an audit log">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker>
+      <marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker></defs>
+      <g font-size="20" font-weight="700" fill="var(--ink)">
+        <rect x="10" y="190" width="170" height="96" rx="14" fill="none" stroke="var(--blue)" stroke-width="4"/>
+        <text x="95" y="230" text-anchor="middle">Patient input</text>
+        <text x="95" y="258" text-anchor="middle" font-size="16" font-weight="500" fill="var(--mute)">answers, pain, ROM</text>
+        <rect x="240" y="190" width="170" height="96" rx="14" fill="var(--soft)" stroke="var(--ink)" stroke-width="3"/>
+        <text x="325" y="230" text-anchor="middle">Rules engine</text>
+        <text x="325" y="258" text-anchor="middle" font-size="16" font-weight="500" fill="var(--mute)">deterministic</text>
+        <rect x="470" y="190" width="170" height="96" rx="14" fill="var(--soft)" stroke="var(--ink)" stroke-width="3"/>
+        <text x="555" y="230" text-anchor="middle">AI draft</text>
+        <text x="555" y="258" text-anchor="middle" font-size="16" font-weight="500" fill="var(--mute)">approved KB only</text>
+        <rect x="700" y="170" width="190" height="136" rx="14" fill="var(--ink)"/>
+        <text x="795" y="222" text-anchor="middle" fill="var(--on)">Clinician gate</text>
+        <text x="795" y="252" text-anchor="middle" font-size="16" font-weight="500" fill="var(--on)">approve, edit</text>
+        <text x="795" y="274" text-anchor="middle" font-size="16" font-weight="500" fill="var(--on)">or reject</text>
+        <rect x="700" y="380" width="190" height="96" rx="14" fill="none" stroke="var(--green)" stroke-width="4"/>
+        <text x="795" y="420" text-anchor="middle">Patient sees</text>
+        <text x="795" y="448" text-anchor="middle" font-size="16" font-weight="500" fill="var(--mute)">approved plan</text>
+        <rect x="240" y="20" width="400" height="80" rx="14" fill="color-mix(in srgb,var(--red) 12%,var(--bg))" stroke="var(--red)" stroke-width="3"/>
+        <text x="440" y="56" text-anchor="middle" fill="var(--red)">Red flag: urgent guidance now</text>
+        <text x="440" y="82" text-anchor="middle" font-size="16" font-weight="500" fill="var(--red)">shown at once and flagged to a clinician</text>
+        <rect x="10" y="500" width="880" height="50" rx="12" fill="none" stroke="var(--grey)" stroke-width="2" stroke-dasharray="7 6"/>
+        <text x="450" y="532" text-anchor="middle" font-size="18" font-weight="600" fill="var(--mute)">Audit log: every read, draft, edit and approval, append-only</text>
+      </g>
+      <g stroke="var(--ink)" stroke-width="3" fill="none" font-size="16" font-weight="600">
+        <path d="M180 238H236" marker-end="url(#ah)"/>
+        <path d="M410 238H466" marker-end="url(#ah)"/>
+        <path d="M640 238H696" marker-end="url(#ah)"/>
+        <path d="M795 306V376" marker-end="url(#ah)"/>
+        <path d="M325 190V104" stroke="var(--red)" marker-end="url(#ahr)"/>
+        <path d="M640 60H795V166" stroke="var(--red)" marker-end="url(#ahr)"/>
+        <path d="M95 286V496 M325 286V496 M555 286V496 M795 476V496" stroke="var(--grey)" stroke-width="2" stroke-dasharray="4 5"/>
+      </g>
+      <g font-size="16" font-weight="600" fill="var(--mute)" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">
+        <text x="336" y="160">flag</text>
+        <text x="652" y="140">flagged for review</text>
+        
+        <text x="783" y="348" text-anchor="end">only if approved</text>
+      </g>
+    </svg>
+    <div>
+      <ol>
+        <li><b>The gate is in the API</b>No unapproved plan ever reaches the patient app.</li>
+        <li><b>Red flags are rules</b>Set by the clinical lead, never by the model.</li>
+        <li><b>AI cites its sources</b>Each finding links to a protocol.</li>
+        <li><b>Everything is logged</b>Who viewed, edited or approved, and when.</li>
+      </ol>
+      <p class="samd">Decision support, not diagnosis: stays outside medical-device approval under CDSCO and FDA.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 9 COMPLIANCE -->
+<style>
+#compliance .body{display:grid;grid-template-columns:400px minmax(0,1fr);gap:96px;margin-top:44px;flex:1}
+#compliance svg{width:100%;height:520px;display:block}
+#compTabs{margin-bottom:22px}
+#compLaw{font-size:18px;color:var(--mute);margin:0 0 10px}
+#compList{list-style:none;margin:0;padding:0}
+#compList li{display:flex;justify-content:space-between;gap:28px;align-items:baseline;padding:18px 0;border-top:1.5px solid var(--rule);font-size:21px}
+</style>
+<section class="slide" id="compliance" data-title="Data and compliance">
+  <h2>One codebase, with patient data kept in the patient's region</h2>
+  <div class="body">
+    <svg viewBox="0 0 420 520" role="img" aria-label="One app and API route each patient's data to a regional data store: India active now, US and EU added before launch there">
+      <g font-weight="700" font-size="19" fill="var(--ink)">
+        <rect x="110" y="10" width="200" height="70" rx="14" fill="none" stroke="var(--blue)" stroke-width="4"/><text x="210" y="52" text-anchor="middle">One app</text>
+        <rect x="110" y="140" width="200" height="70" rx="14" fill="var(--soft)" stroke="var(--ink)" stroke-width="3"/><text x="210" y="182" text-anchor="middle">One API</text>
+        <rect x="110" y="270" width="200" height="70" rx="14" fill="var(--soft)" stroke="var(--ink)" stroke-width="3"/><text x="210" y="301" text-anchor="middle">Region router</text><text x="210" y="325" text-anchor="middle" font-size="15" font-weight="500" fill="var(--mute)">by patient's home region</text>
+        <rect x="0" y="410" width="128" height="100" rx="14" fill="var(--ink)"/><text x="64" y="452" text-anchor="middle" fill="var(--on)">India</text><text x="64" y="478" text-anchor="middle" font-size="15" font-weight="500" fill="var(--on)">Mumbai, live</text>
+        <rect x="146" y="410" width="128" height="100" rx="14" fill="none" stroke="var(--grey)" stroke-width="2.5" stroke-dasharray="7 6"/><text x="210" y="452" text-anchor="middle">US</text><text x="210" y="478" text-anchor="middle" font-size="15" font-weight="500" fill="var(--mute)">before launch</text>
+        <rect x="292" y="410" width="128" height="100" rx="14" fill="none" stroke="var(--grey)" stroke-width="2.5" stroke-dasharray="7 6"/><text x="356" y="452" text-anchor="middle">EU</text><text x="356" y="478" text-anchor="middle" font-size="15" font-weight="500" fill="var(--mute)">before launch</text>
+      </g>
+      <g stroke="var(--ink)" stroke-width="3" fill="none"><path d="M210 80V136M210 210V266M210 340V372H64V406M210 372V406M210 372H356V406"/></g>
+    </svg>
+    <div>
+      <div class="seg" id="compTabs" role="group" aria-label="Region">
+        <button data-r="in" aria-pressed="true">India</button><button data-r="us" aria-pressed="false">United States</button><button data-r="eu" aria-pressed="false">European Union</button>
+      </div>
+      <p id="compLaw"></p>
+      <ul id="compList" aria-live="polite"></ul>
+    </div>
+  </div>
+</section>
+
+<!-- 10 ADVANTAGES -->
+<style>
+#advantages .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:52px 72px;margin-top:52px}
+#advantages .grid div{border-top:7px solid var(--c);padding-top:14px}
+#advantages .grid b{display:block;font-size:30px;letter-spacing:-.01em;margin-bottom:6px}
+#advantages .grid p{margin:0;font-size:22px;color:var(--mute)}
+#advantages .bars{margin-top:auto;display:grid;grid-template-columns:330px minmax(0,1fr) 170px;gap:14px 20px;align-items:center;padding-top:22px;border-top:1.5px solid var(--rule)}
+#advantages .bars .t{grid-column:1/-1;font-weight:800;font-size:24px}
+#advantages .bar{height:36px;border-radius:6px}
+#advantages .v{font-size:24px;font-weight:800;white-space:nowrap;text-align:right}
+</style>
+<section class="slide" id="advantages" data-title="Technical advantages">
+  <h2>What this architecture gives the client</h2>
+  <div class="grid">
+    <div style="--c:var(--blue)"><b>No extra hardware</b><p>Any recent phone camera. Nothing to ship, pair or charge.</p></div>
+    <div style="--c:var(--amber)"><b>Private by construction</b><p>Frames never leave the phone, so they can never be stored or leaked.</p></div>
+    <div style="--c:var(--green)"><b>Low running cost</b><p>Inference runs on the phone. No GPU servers to pay for.</p></div>
+    <div style="--c:var(--amber)"><b>Objective numbers</b><p>Range of motion in degrees; reps counted, not remembered.</p></div>
+    <div style="--c:var(--red)"><b>Clinician-configurable</b><p>New exercises are data. No app release, no retraining.</p></div>
+    <div style="--c:var(--ink)"><b>Integration-ready</b><p>FHIR-shaped records, so hospital links are mapping, not a rewrite.</p></div>
+  </div>
+  <div class="bars">
+    <div class="t">Upload for a one-minute exercise set</div>
+    <span>Sending 720p video to a server</span><div class="bar" style="background:var(--grey);width:100%"></div><span class="v">about 50 MB</span>
+    <span>Sending measurements only</span><div class="bar" style="background:var(--amber);width:4px"></div><span class="v">about 2 KB</span>
+  </div>
+</section>
+
+<!-- 11 CHALLENGES -->
+<style>
+#challenges table{width:100%;border-collapse:collapse;margin-top:44px;font-size:22px;line-height:1.4}
+#challenges th{text-align:left;font-size:17px;color:var(--mute);font-weight:700;padding:0 24px 12px 0}
+#challenges td{border-top:1.5px solid var(--rule);padding:27px 32px 27px 0;vertical-align:baseline}
+#challenges td:first-child{font-weight:800;width:440px}
+#challenges td:last-child{width:120px;padding-right:0}
+</style>
+<section class="slide" id="challenges" data-title="Technical challenges">
+  <h2>Where it can go wrong, and how we contain it</h2>
+  <table>
+    <thead><tr><th>Challenge</th><th>How we handle it</th><th>Risk</th></tr></thead>
+    <tbody id="chalRows"></tbody>
+  </table>
+</section>
+
+<!-- 12 MARKET -->
+<style>
+#market table{width:100%;border-collapse:collapse;margin-top:44px;font-size:22px;line-height:1.35;table-layout:fixed}
+#market th{text-align:left;vertical-align:bottom;padding:0 16px 12px 0;font-size:19px}
+#market th span{display:block;font-size:15px;color:var(--mute);font-weight:500;margin-top:2px}
+#market th:first-child{width:300px}
+#market td{border-top:1.5px solid var(--rule);padding:26px 16px 26px 0;vertical-align:top}
+#market td:first-child{font-weight:700}
+#market .us{background:color-mix(in srgb,var(--green) 10%,transparent);padding-left:16px}
+#market th.us{border-radius:12px 12px 0 0;padding-top:12px}
+#market td.us{font-weight:700}
+#market .y{color:var(--green);font-weight:700}
+#market .n{color:var(--mute)}
+</style>
+<section class="slide" id="market" data-title="Market differentiator">
+  <h2>A physio service's clinical depth, at software scale</h2>
+  <table>
+    <thead><tr><th></th><th>Sensor-based MSK<span>e.g. Sword, Hinge Health</span></th><th>Camera exercise apps<span>e.g. Kemtai, Exer</span></th><th>Indian tele-physio<span>e.g. Resolve360, FlexifyMe</span></th><th class="us">This platform</th></tr></thead>
+    <tbody id="mktRows"></tbody>
+  </table>
+  <p class="small" style="margin-top:36px">Summaries by category from public product descriptions, December 2026. Individual products vary.</p>
+</section>
+
+<!-- 13 ROADMAP -->
+<style>
+#roadmap .top{display:flex;justify-content:space-between;align-items:flex-end;gap:30px}
+#roadmap .top .seg{flex:none}
+#rmBody{margin-top:40px;flex:1}
+.gantt{display:grid;grid-template-columns:90px minmax(0,1fr) repeat(8,46px) 340px;column-gap:0;align-items:center;font-size:19px}
+.gantt>div{padding:14px 0;border-top:1.5px solid var(--rule);height:100%;display:flex;align-items:center}
+.gantt .h{border-top:0;font-size:16px;color:var(--mute);font-weight:700}
+.gantt .wk{font-weight:800}
+.gantt .act{padding-right:22px}
+.gantt .c{justify-content:center;border-left:1px solid var(--rule)}
+.gantt .c i{display:block;width:100%;height:28px;background:var(--c)}
+.gantt .ms{padding-left:22px;font-weight:700}
+.gantt .frz{box-shadow:inset -4px 0 0 var(--red)}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 56px}
+.plist li{padding:24px 0;border-top:1.5px solid var(--rule);font-size:25px}
+.plist li b{display:block}
+.plist li span{color:var(--mute);font-size:21px}
+</style>
+<section class="slide" id="roadmap" data-title="Roadmap">
+  <div class="top">
+    <h2>An 8-week MVP first, then the clinical tier and integrations</h2>
+    <div class="seg" id="rmTabs" role="group" aria-label="Phase">
+      <button data-p="1" aria-pressed="true">MVP</button><button data-p="2" aria-pressed="false">Phase 2</button><button data-p="3" aria-pressed="false">Phase 3</button>
+    </div>
+  </div>
+  <div id="rmBody" aria-live="polite"></div>
+</section>
+
+<!-- 14 START -->
+<style>
+#start .body{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:96px;margin-top:48px}
+#start h3{font-size:26px;margin-bottom:12px}
+#start ul{list-style:none;margin:0;padding:0}
+#start li{display:flex;justify-content:space-between;gap:24px;align-items:baseline;padding:19px 0;border-top:1.5px solid var(--rule);font-size:23px}
+#start li em{font-style:normal;font-weight:700;white-space:nowrap;font-size:18px;color:var(--mute)}
+#start .ok li{justify-content:flex-start;gap:16px}
+#start .ok li i{flex:none;width:26px;height:26px;border-radius:50%;background:var(--green);position:relative;top:4px}
+#start .ok li i::after{content:"";position:absolute;left:8px;top:4px;width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg)}
+#start .dec{margin-top:auto;display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:18px}
+#start .dec span{padding:7px 14px;border-radius:99px;background:var(--soft);font-weight:600}
+</style>
+<section class="slide" id="start" data-title="Next steps">
+  <h2>What we need to start week 1</h2>
+  <div class="body">
+    <div>
+      <h3>From the client</h3>
+      <ul>
+        <li>A named clinical lead<em>Day 1</em></li>
+        <li>Protocols, red flags and exercise content<em>End of week 1</em></li>
+        <li>Cloud, app store and video provider accounts<em>Week 2</em></li>
+        <li>Milestone feedback within 2 days<em>Ongoing</em></li>
+        <li>Agreed consent, retention and access policy<em>Before real patient data</em></li>
+      </ul>
+    </div>
+    <div class="ok">
+      <h3>The MVP is accepted when</h3>
+      <ul>
+        <li><i></i>A patient completes the assessment flow in staging</li>
+        <li><i></i>The assessment appears in the clinician portal</li>
+        <li><i></i>A clinician approves or edits the AI draft</li>
+        <li><i></i>The patient opens the assigned plan and logs sessions</li>
+        <li><i></i>A report is generated from the assessment record</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- CHROME -->
+<style>
+.foot{position:absolute;left:0;right:0;bottom:0;height:80px;display:flex;align-items:center;gap:18px;padding:0 104px;font-size:17px;color:var(--mute)}
+.foot .name{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.foot .nav{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;box-shadow:inset 0 0 0 2px var(--rule);color:var(--ink)}
+.foot .nav:hover{box-shadow:inset 0 0 0 2px var(--ink)}
+.foot .nav svg{width:20px;height:20px}
+#count{min-height:44px;padding:0 14px;border-radius:10px;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink)}
+#count:hover{background:var(--soft)}
+.prog{position:absolute;left:0;top:0;height:6px;background:var(--rule);width:100%}
+.prog b{display:block;height:100%;width:0;transition:width .3s ease;background:linear-gradient(90deg,var(--blue) 0 25%,var(--amber) 25% 50%,var(--red) 50% 75%,var(--green) 75%);background-size:1600px 100%}
+#index{position:absolute;right:80px;bottom:82px;width:440px;background:var(--bg);border-radius:16px;box-shadow:0 0 0 1.5px var(--rule),0 18px 50px rgba(0,0,0,.18);padding:10px;display:none;z-index:5}
+#index.open{display:block}
+#index button{display:flex;gap:14px;width:100%;text-align:left;padding:7px 12px;border-radius:9px;font-size:18px}
+#index button:hover,#index button[aria-current=true]{background:var(--soft)}
+#index button span{width:28px;color:var(--mute);font-variant-numeric:tabular-nums}
+</style>
+<div class="prog"><b id="progBar"></b></div>
+<div class="foot">
+  <span class="name">AI physiotherapy platform: technical approach</span>
+  <button class="nav" id="prev" aria-label="Previous slide"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12.5 4L6.5 10L12.5 16"/></svg></button>
+  <button id="count" aria-haspopup="true" aria-expanded="false">1 / 14</button>
+  <button class="nav" id="next" aria-label="Next slide"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M7.5 4L13.5 10L7.5 16"/></svg></button>
+</div>
+<div id="index" role="menu" aria-label="Slides"></div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const deck=$('#deck');
+const slides=[...document.querySelectorAll('.slide')];
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const PH={MVP:'t-mvp','Phase 2':'t-p2','Phase 3':'t-p3'};
+
+/* ---------- fit + navigation ---------- */
+function fit(){const k=Math.min(innerWidth/1600,innerHeight/900);deck.style.setProperty('--k',k)}
+addEventListener('resize',fit);fit();
+let cur=0;
+const hooks={};
+function go(i,push=true){
+  i=Math.max(0,Math.min(slides.length-1,i));
+  slides[cur].classList.remove('on');cur=i;slides[cur].classList.add('on');
+  $('#count').textContent=(cur+1)+' / '+slides.length;
+  $('#progBar').style.width=((cur+1)/slides.length*100)+'%';
+  [...$('#index').children].forEach((b,j)=>b.setAttribute('aria-current',j===cur));
+  if(push&&location.hash!=='#'+slides[cur].id){try{history.replaceState(null,'','#'+slides[cur].id)}catch(e){location.hash=slides[cur].id}}
+  document.querySelector('.foot .name').style.visibility=cur===0?'hidden':'visible';
+  Object.values(hooks).forEach(h=>h(slides[cur].id));
+}
+$('#index').innerHTML=slides.map((s,j)=>`<button role="menuitem" data-i="${j}"><span>${j+1}</span>${esc(s.dataset.title)}</button>`).join('');
+$('#index').addEventListener('click',e=>{const b=e.target.closest('button');if(b){go(+b.dataset.i);toggleIndex(false)}});
+function toggleIndex(v){const o=v??!$('#index').classList.contains('open');$('#index').classList.toggle('open',o);$('#count').setAttribute('aria-expanded',o)}
+$('#count').addEventListener('click',()=>toggleIndex());
+$('#prev').addEventListener('click',()=>go(cur-1));
+$('#next').addEventListener('click',()=>go(cur+1));
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea'))return;
+  const k=e.key;
+  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&e.target===document.body)){e.preventDefault();go(cur+1)}
+  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();go(cur-1)}
+  else if(k==='Home'){go(0)}else if(k==='End'){go(slides.length-1)}
+  else if(k==='Escape'){toggleIndex(false)}
+  else if(k==='f'||k==='F'){try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(err){}}
+});
+let sx=null;
+deck.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')sx=e.clientX});
+deck.addEventListener('pointerup',e=>{if(sx!==null){const d=e.clientX-sx;if(Math.abs(d)>70)go(cur+(d<0?1:-1));sx=null}});
+function fromHash(){const id=location.hash.slice(1);const j=slides.findIndex(s=>s.id===id);if(j>=0&&j!==cur)go(j,false)}
+addEventListener('hashchange',fromHash);
+
+/* ---------- cover figure ---------- */
+{
+  const svg=$('#coverFig');
+  const D=Math.PI/180;
+  const SH=[262,214];
+  const base={0:[330,128],1:[319,116],2:[312,115],3:[305,116],4:[341,116],5:[348,115],6:[355,116],7:[296,124],8:[364,124],9:[321,146],10:[339,146],
+    11:SH,12:[398,214],23:[292,410],24:[368,410],25:[288,552],26:[372,552],27:[284,684],28:[376,684],29:[290,704],30:[370,704],31:[266,716],32:[394,716]};
+  const UA=112,FA=100;
+  function armR(th){const d=[-Math.sin(th*D),Math.cos(th*D)],e=[SH[0]+UA*d[0],SH[1]+UA*d[1]],w=[e[0]+FA*d[0],e[1]+FA*d[1]],pp=[d[1],-d[0]];
+    return {13:e,15:w,17:[w[0]+20*d[0]-7*pp[0],w[1]+20*d[1]-7*pp[1]],19:[w[0]+25*d[0]+2*pp[0],w[1]+25*d[1]+2*pp[1]],21:[w[0]+12*d[0]+12*pp[0],w[1]+12*d[1]+12*pp[1]]}}
+  function armL(){const th=14,S=base[12],d=[Math.sin(th*D),Math.cos(th*D)],e=[S[0]+UA*d[0],S[1]+UA*d[1]],w=[e[0]+FA*d[0],e[1]+FA*d[1]],pp=[-d[1],d[0]];
+    return {14:e,16:w,18:[w[0]+20*d[0]+7*pp[0],w[1]+20*d[1]+7*pp[1]],20:[w[0]+25*d[0]-2*pp[0],w[1]+25*d[1]-2*pp[1]],22:[w[0]+12*d[0]-12*pp[0],w[1]+12*d[1]-12*pp[1]]}}
+  const C=[[11,12],[11,23],[12,24],[23,24],[23,25],[25,27],[27,29],[29,31],[27,31],[24,26],[26,28],[28,30],[30,32],[28,32],[12,14],[14,16],[16,18],[16,20],[18,20],[16,22],[11,13],[13,15],[15,17],[15,19],[17,19],[15,21],[0,1],[1,2],[2,3],[3,7],[0,4],[4,5],[5,6],[6,8],[9,10]];
+  const L=(a,b,cls)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" class="${cls}"/>`;
+  const corner=(x,y,sx,sy)=>`<path d="M${x} ${y+sy*44}V${y}H${x+sx*44}" fill="none" stroke="var(--green)" stroke-width="4" stroke-linecap="round"/>`;
+  function draw(th){
+    const P=Object.assign({},base,armR(th),armL());
+    let h=`<style>#coverFig .b{stroke:var(--ink);stroke-width:3.5;stroke-linecap:round}#coverFig .g{stroke:var(--grey);stroke-width:2;stroke-linecap:round;opacity:.45}#coverFig .f{stroke:var(--ink);stroke-width:2;stroke-linecap:round}#coverFig .s{stroke:color-mix(in srgb,var(--ink) 7%,var(--bg));stroke-linecap:round}</style>`;
+    const T=[[11,12,58],[11,23,58],[12,24,58],[23,24,64],[11,24,58],[12,23,58],[23,25,50],[25,27,40],[24,26,50],[26,28,40],[11,13,36],[13,15,30],[12,14,36],[14,16,30],[0,0,0]];
+    h+=corner(70,40,1,1)+corner(590,40,-1,1)+corner(70,740,1,-1)+corner(590,740,-1,-1);
+    h+='<g transform="translate(70,66) scale(.88)">';
+    h+=`<polygon points="${[11,12,24,23].map(k=>P[k].join(',')).join(' ')}" fill="color-mix(in srgb,var(--ink) 7%,var(--bg))" stroke="color-mix(in srgb,var(--ink) 7%,var(--bg))" stroke-width="56" stroke-linejoin="round"/>`;
+    T.forEach(([a,b,w])=>{if(w)h+=L(P[a],P[b],'s').replace('class="s"',`class="s" stroke-width="${w}"`)});
+    h+=`<circle cx="330" cy="128" r="44" fill="color-mix(in srgb,var(--ink) 7%,var(--bg))"/>`;
+    // ghost sweep
+    [60,90,120].filter(g=>g<th-4).forEach(g=>{const a=armR(g);h+=L(SH,a[13],'g')+L(a[13],a[15],'g')+`<circle cx="${a[13][0]}" cy="${a[13][1]}" r="4" fill="var(--grey)" opacity=".5"/><circle cx="${a[15][0]}" cy="${a[15][1]}" r="4" fill="var(--grey)" opacity=".5"/>`});
+    // angle arc
+    const r=78,a0=[SH[0],SH[1]+r],a1=[SH[0]-r*Math.sin(th*D),SH[1]+r*Math.cos(th*D)];
+    h+=`<path d="M${SH[0]} ${SH[1]}L${a0[0]} ${a0[1]}A${r} ${r} 0 0 1 ${a1[0].toFixed(1)} ${a1[1].toFixed(1)}Z" fill="color-mix(in srgb,var(--blue) 12%,transparent)"/><path d="M${a0[0]} ${a0[1]}A${r} ${r} 0 0 1 ${a1[0].toFixed(1)} ${a1[1].toFixed(1)}" fill="none" stroke="var(--blue)" stroke-width="3.5"/>`;
+    h+=L(SH,[SH[0],SH[1]+r+26],'g').replace('class="g"','class="g" stroke-dasharray="4 6"');
+    // bones
+    C.forEach(([a,b])=>{if(a>10||b>10)h+=L(P[a],P[b],'b')});
+    h+=`<circle cx="330" cy="128" r="44" fill="none" stroke="var(--ink)" stroke-width="3.5"/>`;
+    // landmarks
+    for(let k=0;k<33;k++){const q=P[k];if(!q||[1,3,4,6].includes(k))continue;const sm=k<=10||k>=17&&k<=22||k>=29;h+=`<circle cx="${q[0].toFixed(1)}" cy="${q[1].toFixed(1)}" r="${sm?4.5:8}" fill="var(--amber)" stroke="var(--bg)" stroke-width="3"/>`}
+    // label
+    h+='</g>';
+    const lx=170,ly=640;
+    h+=`<text class="deg" x="${lx.toFixed(0)}" y="${(ly+6).toFixed(0)}" text-anchor="middle">${Math.round(th)}°</text><text class="cap" x="${lx.toFixed(0)}" y="${(ly+34).toFixed(0)}" text-anchor="middle">shoulder abduction</text>`;
+    svg.innerHTML=h;
+  }
+  const END=150;
+  if(RM){draw(END)}else{const t0=performance.now();const step=now=>{const t=Math.min(1,(now-t0-250)/1800),e=t<0?0:1-Math.pow(1-t,3);draw(20+(END-20)*e);if(t<1)requestAnimationFrame(step)};draw(20);requestAnimationFrame(step)}
+}
+
+/* ---------- functionality ---------- */
+{
+  const mods=[
+    {n:'Patient app',c:'var(--blue)',p:'Guided intake, plans and progress for the patient.',r:'Android and iOS, built in Flutter',f:[['Secure onboarding, profile and injury history','MVP'],['Guided front, side and back capture with positioning guides','MVP'],['Body map for pain location, intensity 1 to 10 and character','MVP'],['Adaptive symptom questionnaire','MVP'],['Assessment status, marked pending clinician review','MVP'],['Plan, check-ins, pain and adherence history','MVP']]},
+    {n:'Movement assessment',c:'var(--amber)',p:'Computer vision that turns the camera into a measuring tool.',r:'Entirely on the phone',f:[['33-point body landmarks, computed on device','MVP'],['Posture and alignment observations from supported views','MVP'],['Baseline range of motion for agreed movements','MVP'],['Live rep counting and form cues','MVP'],['Left versus right asymmetry and session quality score','Phase 2'],['Clinician-defined exercises from angle rules','Phase 2']]},
+    {n:'Clinical decision support',c:'var(--red)',p:'Rules that triage and escalate, and an AI draft a clinician signs off.',r:'Cloud, India region',f:[['Clinician-editable questions, decision trees, red flags and protocols','MVP'],['Rule-based triage from answers, pain map and movement','MVP'],['AI draft assessment grounded in the approved knowledge base','MVP'],['Red-flag routing to in-person or urgent care','MVP'],['Approve, edit or reject, with a full audit trail','MVP']]},
+    {n:'Exercise and tele-physio',c:'var(--green)',p:'The rehab plan itself, and live sessions with the therapist.',r:'Phone, portal and a managed video provider',f:[['Exercise library with video, cues, precautions and levels','MVP'],['Phased plans: pain relief, strength, function','MVP'],['Scheduling and completion logging','MVP'],['Appointments and a video session link','MVP'],['In-call screen share, chat and SOAP notes','Phase 2'],['Remote changes to target reps and angles','Phase 2']]},
+    {n:'Reports',c:'var(--grey)',p:'Assessment and progress, ready to share.',r:'Generated in the cloud, opened anywhere',f:[['In-app summary and downloadable PDF','MVP'],['Baseline versus follow-up ROM and alignment','MVP'],['Rehab phase, adherence and progress','MVP'],['Clinician-approved guidance and red-flag instructions','MVP'],['Sent to hospital records as a FHIR document','Phase 3']]},
+    {n:'Clinician portal',c:'var(--ink)',p:'Where physiotherapists review, prescribe and follow up.',r:'Web, React and TypeScript',f:[['Patient list and assessment timeline','MVP'],['Review queue for AI drafts and flagged cases','MVP'],['Care-plan assignment','MVP'],['Content and protocol management with roles','MVP'],['Adherence alerts and pain-spike triage','Phase 2'],['Joint-angle charts and ROM progression','Phase 2'],['Launch from a hospital EHR (SMART on FHIR)','Phase 3']]}
+  ];
+  const list=$('#modList'),panel=$('#modPanel');
+  list.innerHTML=mods.map((m,i)=>`<button style="--c:${m.c}" data-i="${i}" aria-pressed="${i===0}"><i></i>${esc(m.n)}</button>`).join('');
+  function show(i){
+    const m=mods[i];
+    [...list.children].forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+    panel.style.setProperty('--c',m.c);
+    panel.innerHTML=`<h3>${esc(m.n)}</h3><p class="p">${esc(m.p)}</p><div class="runs"><b>Runs on:</b> ${esc(m.r)}</div><ul>${m.f.map(f=>`<li><span>${esc(f[0])}</span><span class="tag ${PH[f[1]]}">${f[1]}</span></li>`).join('')}</ul>`;
+  }
+  list.addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.i)});
+  show(0);
+}
+
+/* ---------- journey ---------- */
+{
+  const J=[
+    {n:'Onboard',c:'var(--blue)',d:'Creates a profile and gives consent for each purpose separately.',s:'Stores a versioned consent record with time and purpose.',o:'Profile, injury history, consent record',w:['Phone','Cloud']},
+    {n:'Guided capture',c:'var(--amber)',d:'Stands in frame for front, side and back views.',s:'Checks framing, distance and light; finds body landmarks on the phone.',o:'Posture landmarks and alignment angles; no images uploaded by default',w:['Phone']},
+    {n:'Pain map',c:'var(--blue)',d:'Taps where it hurts, rates it 1 to 10, picks sharp, dull or burning.',s:'Maps each tap to a coded body region.',o:'Region codes, intensity, pain type',w:['Phone']},
+    {n:'Questions',c:'var(--blue)',d:'Answers questions on onset, triggers, limits and history.',s:'Picks each next question from the clinical decision tree.',o:'Structured answers',w:['Phone','Cloud']},
+    {n:'Baseline movement',c:'var(--amber)',d:'Does two or three guided movements.',s:'Measures range of motion and form on the phone.',o:'Peak angles, reps, form flags',w:['Phone']},
+    {n:'Triage and draft',c:'var(--red)',d:'Sees "pending review", or urgent guidance if a red flag fires.',s:'Rules check red flags first; AI drafts an assessment from approved content.',o:'Triage level, draft, cited sources',w:['Cloud']},
+    {n:'Clinician review',c:'var(--ink)',d:'Gets a notification once the plan is approved.',s:'Therapist approves, edits or rejects the draft and assigns a plan.',o:'Approved assessment, care plan, audit entry',w:['Portal']},
+    {n:'Rehab and progress',c:'var(--green)',d:'Follows sessions with live cues and weekly check-ins.',s:'Logs adherence and ROM trend; builds the progress report.',o:'Session metrics, pain trend, PDF report',w:['Phone','Cloud','Portal']}
+  ];
+  const tr=$('#jTrack'),det=$('#jDetail');
+  tr.insertAdjacentHTML('beforeend',J.map((j,i)=>`<button class="st" style="--c:${j.c}" data-i="${i}" aria-pressed="${i===0}"><i>${i+1}</i>${esc(j.n)}</button>`).join(''));
+  let ji=0,timer=null;
+  const LN=[['Phone','var(--blue)'],['Cloud','var(--ink)'],['Portal','var(--green)']];
+  function renderLanes(i){$('#jLanes').innerHTML=LN.map(l=>`<div class="ll">${l[0]==='Portal'?'Clinician':l[0]}</div>`+J.map((j,k)=>`<div class="${k===i?'sel':''}">${j.w.includes(l[0])?`<i style="--c:${l[1]}"></i>`:''}</div>`).join('')).join('')}
+  function show(i){
+    ji=i;const j=J[i];
+    tr.querySelectorAll('.st').forEach((b,k)=>b.setAttribute('aria-pressed',k===i));
+    $('#jRail').style.width=(i/(J.length-1)*100)+'%';
+    renderLanes(i);det.innerHTML=`<div><h4>Step ${i+1}</h4><p style="font-weight:800">${esc(j.n)}</p></div><div><h4>The patient</h4><p>${esc(j.d)}</p></div><div><h4>The system</h4><p>${esc(j.s)}</p></div><div><h4>Data created</h4><p>${esc(j.o)}</p></div>`;
+  }
+  function stop(){clearInterval(timer);timer=null;$('#jPlay').textContent='Play the journey'}
+  tr.addEventListener('click',e=>{const b=e.target.closest('.st');if(b){stop();show(+b.dataset.i)}});
+  $('#jPlay').addEventListener('click',()=>{
+    if(timer){stop();return}
+    $('#jPlay').textContent='Pause';
+    if(ji===J.length-1)show(0);
+    timer=setInterval(()=>{if(ji>=J.length-1){stop();return}show(ji+1)},2200);
+  });
+  hooks.journey=id=>{if(id!=='journey')stop()};
+  show(0);
+}
+
+/* ---------- architecture ---------- */
+{
+  const W=222,H=60;
+  const Z=[
+    {x:8,y:40,w:254,h:500,c:'var(--blue)',l:'Patient phone'},
+    {x:312,y:40,w:420,h:500,c:'var(--ink)',l:'Cloud, India region',a:1},
+    {x:760,y:40,w:232,h:170,c:'var(--green)',l:'Clinician'},
+    {x:760,y:270,w:232,h:270,c:'var(--amber)',l:'External services',d:1}
+  ];
+  const N={
+    cam:{x:22,y:90,t:'Native camera',s:'CameraX, AVFoundation',z:0,h:'Native camera',p:'CameraX on Android and AVFoundation on iOS give full-resolution frames and a steady frame rate. Frames stay in memory and are dropped after processing.'},
+    pose:{x:22,y:205,t:'Pose engine',s:'MediaPipe, 33 landmarks',z:0,h:'MediaPipe Pose Landmarker',p:'Returns 33 body landmarks with visibility scores and 3D coordinates. Model size is picked to suit the phone.'},
+    angle:{x:22,y:320,t:'Angle and rep engine',s:'ROM, reps, form cues',z:0,h:'Angle and rep engine',p:'Turns landmarks into joint angles, counts reps, measures peak range and raises form cues. Each exercise is a data definition.'},
+    app:{x:22,y:435,t:'Flutter app',s:'offline-first, encrypted',z:0,h:'Flutter app',p:'Patient screens for intake, sessions and progress. Results are stored encrypted on the phone and sync when online.'},
+    api:{x:330,y:90,w:110,t:'API',s:'FastAPI',z:1,h:'API gateway (FastAPI)',p:'The single entry point. Checks identity, role and consent on every call, and never returns an unapproved assessment to a patient.'},
+    rules:{x:486,y:90,t:'Rules engine',s:'triage, red flags',z:1,w:228,h:'Rules engine',p:'Decision trees and red-flag rules from the client\'s clinical lead. Runs before any AI step.'},
+    ai:{x:486,y:180,t:'AI drafting',s:'approved content only',z:1,w:228,h:'AI drafting',p:'Drafts an assessment from the approved knowledge base only, citing the protocol behind each finding. Always goes to a clinician first.'},
+    db:{x:486,y:270,t:'PostgreSQL',s:'records and metrics',z:1,w:228,h:'PostgreSQL',p:'Patients, assessments, plans and session metrics. Encrypted at rest with point-in-time backups.'},
+    obj:{x:486,y:360,t:'Object storage',s:'reports, exercise media',z:1,w:228,h:'Object storage',p:'PDF reports and exercise videos in private buckets, served through short-lived signed links.'},
+    audit:{x:486,y:450,t:'Audit log',s:'append-only',z:1,w:228,h:'Audit log',p:'Every view, edit, approval and export: who, when and from where.'},
+    portal:{x:775,y:100,w:202,t:'Therapist portal',s:'React, TypeScript',z:2,h:'Therapist portal',p:'Web app for the patient list, review queue, assessment evidence, care-plan builder and protocol management, with role-based access.'},
+    video:{x:775,y:330,w:202,t:'Video provider',s:'managed WebRTC',z:3,h:'Video provider',p:'A managed WebRTC service with an India region, behind an adapter so it can be swapped. Recording off by default.'},
+    fhir:{x:775,y:450,w:202,t:'FHIR and ABDM',s:'Phase 3',z:3,h:'FHIR and ABDM gateway',p:'Phase 3. HL7 FHIR R4 and SMART on FHIR for hospital systems; ABHA linking for ABDM. The data model is FHIR-shaped from day one.'}
+  };
+  const s=$('#archSvg');
+  let h=`<defs><marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ink)"/></marker><marker id="aab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker></defs>`;
+  Z.forEach(z=>{h+=`<rect x="${z.x}" y="${z.y}" width="${z.w}" height="${z.h}" rx="18" fill="color-mix(in srgb,${z.c} 7%,var(--bg))" stroke="${z.c}" stroke-width="2.5" ${z.d?'stroke-dasharray="8 7"':''}/><text x="${z.a?z.x+z.w-14:z.x+14}" text-anchor="${z.a?"end":"start"}" y="${z.y+24}" font-size="16" font-weight="800" fill="var(--ink)">${esc(z.l)}</text>`});
+  const E=[
+    ['M133 150V201','frames',141,180],
+    ['M133 265V316','landmarks',141,295],
+    ['M133 380V431','reps, ROM, cues',141,410],
+    ['M244 465H326','',0,0,1],
+    ['M440 120H482'],['M440 210H482'],['M440 300H482'],['M440 390H482'],['M440 480H482'],
+    ['M600 150V176','',0,0],
+    ['M385 90V18H876V96','review, approve, edit',560,12],
+    ['M955 160V326','video session',944,250],
+    ['M385 500V580H748V480H771','FHIR Observation, DocumentReference',420,574],
+  ];
+  E.forEach(e=>{const both=e[0].startsWith('M385 90')||e[0].startsWith('M955 152');h+=`<path d="${e[0]}" fill="none" stroke="${e[4]?'var(--blue)':'var(--ink)'}" stroke-width="${e[4]?4:2}" marker-end="url(#${e[4]?'aab':'aa'})" ${both?'marker-start="url(#aa)"':''}/>`;if(e[1])h+=`<text text-anchor="${e[0].startsWith('M955')?'end':'start'}" x="${e[2]}" y="${e[3]}" font-size="15" font-weight="600" fill="var(--mute)" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">${esc(e[1])}</text>`});
+  h+=`<text x="285" y="452" font-size="15" font-weight="800" fill="var(--blue)" text-anchor="middle" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">metrics</text><text x="285" y="488" font-size="15" font-weight="800" fill="var(--blue)" text-anchor="middle" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">no video</text>`;
+  Object.entries(N).forEach(([k,n])=>{const w=n.w||W,hh=n.h&&typeof n.h==='number'?n.h:H;const ht=k==='api'?420:H;
+    if(k==='api'){h+=`<g class="node" data-k="${k}" tabindex="0" role="button" aria-label="${esc(n.h)}"><rect x="${n.x}" y="${n.y}" width="${w}" height="${ht}" rx="12"/><text x="${n.x+w/2}" y="${n.y+ht/2-4}" text-anchor="middle" font-size="26" font-weight="800" fill="var(--ink)">${n.t}</text><text x="${n.x+w/2}" y="${n.y+ht/2+22}" text-anchor="middle" font-size="15" fill="var(--mute)">${n.s}</text></g>`}
+    else h+=`<g class="node" data-k="${k}" tabindex="0" role="button" aria-label="${esc(n.h)}"><rect x="${n.x}" y="${n.y}" width="${w}" height="${ht}" rx="12"/><text x="${n.x+14}" y="${n.y+26}" font-size="18" font-weight="800" fill="var(--ink)">${esc(n.t)}</text><text x="${n.x+14}" y="${n.y+48}" font-size="14.5" fill="var(--mute)">${esc(n.s)}</text></g>`});
+  s.innerHTML=h;
+  const panel=$('#archPanel');
+  function show(k){
+    const n=N[k],z=Z[n.z];
+    s.querySelectorAll('.node').forEach(g=>g.classList.toggle('sel',g.dataset.k===k));
+    panel.style.setProperty('--c',z.c);
+    panel.innerHTML=`<div class="z">${esc(z.l)}</div><h3>${esc(n.h)}</h3><p>${esc(n.p)}</p><p class="key">Click any box. The blue arrow is the only path from phone to cloud.</p>`;
+  }
+  s.addEventListener('click',e=>{const g=e.target.closest('.node');if(g)show(g.dataset.k)});
+  s.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('node')){e.preventDefault();e.stopPropagation();show(e.target.dataset.k)}});
+  show('pose');
+}
+
+/* ---------- on-device vision demo ---------- */
+{
+  const cv=$('#visCanvas'),ctx=cv.getContext('2d');
+  const CW=340,CH=640;
+  let ex='squat',playing=!RM,t0=performance.now(),tPaused=0,raf=null,lastT=0;
+  const S={reps:0,state:'up',peak:0,flags:new Set(),last:null,form:'Tracking',holdStart:0,hold:0,repStart:0};
+  const D2R=Math.PI/180;
+  const P=(x,y)=>({x,y});
+  const add=(a,l,deg)=>P(a.x+l*Math.sin(deg*D2R),a.y-l*Math.cos(deg*D2R));
+  function ang3(a,b,c){const v1x=a.x-b.x,v1y=a.y-b.y,v2x=c.x-b.x,v2y=c.y-b.y;const d=(v1x*v2x+v1y*v2y)/(Math.hypot(v1x,v1y)*Math.hypot(v2x,v2y));return Math.acos(Math.max(-1,Math.min(1,d)))/D2R}
+  let seed=7;const rnd=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+  const jit=p=>P(p.x+(rnd()-.5)*2.2,p.y+(rnd()-.5)*2.2);
+  const EX={
+    squat:{label:'Knee flexion',T:3.2,name:'Squat'},
+    abd:{label:'Shoulder abduction',T:3.4,name:'Shoulder abduction'},
+    knee:{label:'Knee extension',T:4.2,name:'Seated knee extension'}
+  };
+  function pose(time){
+    const T=EX[ex].T,n=Math.floor(time/T),p=(time%T)/T,bad=n%4===2;
+    if(ex==='squat'){
+      const amp=(1-Math.cos(2*Math.PI*p))/2,k=(bad?90:96)*amp;
+      const ankle=P(135,540),aS=k*.42,b=k*.58,c=k*.42+(bad?24*amp:0);
+      const knee=add(ankle,118,aS),hip=add(knee,124,-b),sh=add(hip,142,c),head=add(sh,44,c+4);
+      const arm=15+k*.8,elb=P(sh.x+54*Math.sin(arm*D2R),sh.y+54*Math.cos(arm*D2R)),wr=P(elb.x+48*Math.sin(arm*D2R),elb.y+48*Math.cos(arm*D2R));
+      const pts={ankle,knee,hip,sh,head,elb,wr,toe:P(ankle.x+36,ankle.y+4),heel:P(ankle.x-12,ankle.y+4),eye:add(head,8,c+70),nose:add(head,18,c+85),ear:add(head,2,c-60)};
+      for(const kk in pts)pts[kk]=jit(pts[kk]);
+      const interior=ang3(pts.hip,pts.knee,pts.ankle),flex=180-interior;
+      const lean=Math.atan2(pts.sh.x-pts.hip.x,pts.hip.y-pts.sh.y)/D2R;
+      return {side:true,pts,bones:[['ankle','knee'],['knee','hip'],['hip','sh'],['sh','elb'],['elb','wr'],['ankle','toe'],['ankle','heel'],['heel','toe']],far:12,joint:['hip','knee','ankle'],val:flex,count:{down:flex>70,up:flex<20},cue:lean>50?`Chest up: trunk lean ${Math.round(lean)}°`:null,flag:lean>50?'trunk_lean':null,extra:{trunk_lean_deg:Math.round(lean)}};
+    }
+    if(ex==='abd'){
+      const amp=(1-Math.cos(2*Math.PI*p))/2,th=(bad?118:164)*amp,lean=bad?10*amp:0;
+      const mh=P(170,360);
+      const rot=(q)=>{const a=-lean*D2R,dx=q.x-mh.x,dy=q.y-mh.y;return P(mh.x+dx*Math.cos(a)-dy*Math.sin(a),mh.y+dx*Math.sin(a)+dy*Math.cos(a))};
+      let shL=P(128,232),shR=P(212,232),head=P(170,176);
+      const arm=(sh,sgn)=>{const e=P(sh.x+sgn*70*Math.sin(th*D2R),sh.y+70*Math.cos(th*D2R));const w=P(e.x+sgn*64*Math.sin(th*D2R),e.y+64*Math.cos(th*D2R));return [e,w]};
+      let [eL,wL]=arm(shL,-1),[eR,wR]=arm(shR,1);
+      const up={shL,shR,head,eL,wL,eR,wR,eyeL:P(160,170),eyeR:P(180,170),nose:P(170,182),earL:P(146,176),earR:P(194,176),mouthL:P(162,194),mouthR:P(178,194)};
+      const pts={};for(const kk in up)pts[kk]=rot(up[kk]);
+      Object.assign(pts,{hipL:P(144,358),hipR:P(196,358),kL:P(146,448),kR:P(194,448),aL:P(148,536),aR:P(192,536),tL:P(136,552),tR:P(204,552)});
+      for(const kk in pts)pts[kk]=jit(pts[kk]);
+      const val=ang3(pts.hipL,pts.shL,pts.eL);
+      const tl=Math.abs(Math.atan2((pts.shL.x+pts.shR.x)/2-(pts.hipL.x+pts.hipR.x)/2,(pts.hipL.y+pts.hipR.y)/2-(pts.shL.y+pts.shR.y)/2)/D2R);
+      return {side:false,pts,bones:[['shL','shR'],['shL','hipL'],['shR','hipR'],['hipL','hipR'],['shL','eL'],['eL','wL'],['shR','eR'],['eR','wR'],['hipL','kL'],['kL','aL'],['hipR','kR'],['kR','aR'],['aL','tL'],['aR','tR']],joint:['hipL','shL','eL'],val,count:{down:val>80,up:val<25},cue:tl>6?`Trunk lean ${Math.round(tl)}°: stay upright`:null,flag:tl>6?'trunk_lean':null,extra:{trunk_lean_deg:Math.round(tl)}};
+    }
+    const sm=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+    const amp=p<.32?sm(p/.32):p<.62?1:sm(1-(p-.62)/.32),phi=90+(bad?62:87)*amp;
+    const hip=P(78,372),knee=P(186,376),sh=P(64,232),head=P(72,186);
+    const al=phi-90,ankle=P(knee.x+116*Math.sin(al*D2R),knee.y+116*Math.cos(al*D2R)),toe=P(ankle.x+30*Math.cos(al*D2R),ankle.y-30*Math.sin(al*D2R));
+    const pts={hip,knee,sh,head,ankle,toe,elb:P(88,306),wr:P(136,358),eye:P(86,180),nose:P(92,190),ear:P(64,184)};
+    for(const kk in pts)pts[kk]=jit(pts[kk]);
+    const val=ang3(pts.hip,pts.knee,pts.ankle);
+    return {side:true,chair:true,pts,bones:[['hip','knee'],['knee','ankle'],['ankle','toe'],['hip','sh'],['sh','elb'],['elb','wr']],far:10,joint:['hip','knee','ankle'],val,count:{down:val>140,up:val<108},cue:(amp>.97&&val<165)?`Straighten fully: ${Math.round(val)}°`:null,flag:(amp>.97&&val<165)?'partial_extension':null,extra:null,hold:amp>.97};
+  }
+  function drawArc(a,b,c,label,col){
+    const r=36,a1=Math.atan2(a.y-b.y,a.x-b.x),a2=Math.atan2(c.y-b.y,c.x-b.x);let d=a2-a1;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;
+    ctx.strokeStyle=col;ctx.lineWidth=4;ctx.beginPath();ctx.arc(b.x,b.y,r,a1,a1+d,d<0);ctx.stroke();
+    const mid=a1+d/2,tx=b.x+Math.cos(mid)*(r+30),ty=b.y+Math.sin(mid)*(r+30);
+    ctx.font='800 20px Figtree, system-ui, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.lineWidth=5;ctx.strokeStyle='#12161c';ctx.strokeText(label,tx,ty);ctx.fillStyle=col;ctx.fillText(label,tx,ty);
+  }
+  function rr(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+  function frame(now){
+    const time=playing?(now-t0)/1000:tPaused;
+    const ps=pose(time),pts=ps.pts;
+    ctx.setTransform(2,0,0,2,0,0);ctx.clearRect(0,0,CW,CH);
+    const g=ctx.createLinearGradient(0,0,0,CH);g.addColorStop(0,'#1a2029');g.addColorStop(1,'#0f1318');ctx.fillStyle=g;ctx.fillRect(0,0,CW,CH);
+    ctx.fillStyle='#232a34';ctx.fillRect(0,560,CW,80);
+    if(ps.chair){ctx.fillStyle='#3a4350';rr(34,380,150,16,6);ctx.fill();ctx.fillRect(42,396,10,150);ctx.fillRect(164,396,10,150);ctx.fillRect(30,240,12,150)}
+    ctx.setLineDash([8,7]);ctx.strokeStyle='#30c483';ctx.lineWidth=2.5;rr(24,104,292,470,18);ctx.stroke();ctx.setLineDash([]);
+    ctx.font='700 14px Figtree, system-ui, sans-serif';ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#30c483';ctx.fillText('In frame',36,124);ctx.fillText('Light OK',248,124);
+    ctx.fillStyle='rgba(255,255,255,.08)';rr(16,24,308,56,16);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='800 18px Figtree, system-ui, sans-serif';ctx.fillText(EX[ex].name,32,50);
+    ctx.fillStyle='#9ba6b5';ctx.font='600 14px Figtree, system-ui, sans-serif';ctx.fillText('Set 1, target 10 reps',32,70);
+    ctx.fillStyle='#ffb400';ctx.font='800 26px Figtree, system-ui, sans-serif';ctx.textAlign='right';ctx.fillText(String(S.reps%10||(S.reps?10:0)),306,60);ctx.textAlign='left';
+    ctx.lineCap='round';
+    if(ps.side&&ps.far){ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=9;ps.bones.forEach(([a,b])=>{if(['ankle','knee','hip','toe','heel'].includes(a)){ctx.beginPath();ctx.moveTo(pts[a].x-ps.far,pts[a].y);ctx.lineTo(pts[b].x-ps.far,pts[b].y);ctx.stroke()}})}
+    ctx.strokeStyle='#eef1f5';ctx.lineWidth=9;ps.bones.forEach(([a,b])=>{ctx.beginPath();ctx.moveTo(pts[a].x,pts[a].y);ctx.lineTo(pts[b].x,pts[b].y);ctx.stroke()});
+    const hd=pts.head;ctx.beginPath();ctx.arc(hd.x,hd.y,26,0,Math.PI*2);ctx.lineWidth=8;ctx.stroke();
+    if(!ps.side){const ns=P((pts.shL.x+pts.shR.x)/2,(pts.shL.y+pts.shR.y)/2);ctx.beginPath();ctx.moveTo(ns.x,ns.y);ctx.lineTo(hd.x,hd.y+26);ctx.stroke()}
+    for(const k in pts){if(k==='head')continue;const q=pts[k],small=/eye|nose|ear|mouth/.test(k);ctx.beginPath();ctx.arc(q.x,q.y,small?3.5:6.5,0,Math.PI*2);ctx.fillStyle='#ffb400';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#12161c';ctx.stroke()}
+    const [ja,jb,jc]=ps.joint;drawArc(pts[ja],pts[jb],pts[jc],Math.round(ps.val)+'°','#5b93ff');
+    /* rep state machine on measured values */
+    const v=ps.val;
+    if(S.state==='up'&&ps.count.down){S.state='down';S.peak=v;S.flags=new Set();S.repStart=time;S.hold=0}
+    if(S.state==='down'){
+      S.peak=ex==='squat'||ex==='abd'?Math.max(S.peak,v):Math.max(S.peak,v);
+      if(ps.flag)S.flags.add(ps.flag);
+      if(ps.hold){if(!S.holdStart)S.holdStart=time;S.hold=time-S.holdStart}else S.holdStart=0;
+      if(ps.count.up){
+        S.state='up';S.reps++;
+        const key=ex==='squat'?'peak_knee_flexion_deg':ex==='abd'?'peak_shoulder_abduction_deg':'peak_knee_extension_deg';
+        const o={exercise:ex==='squat'?'squat':ex==='abd'?'shoulder_abduction':'seated_knee_extension',rep:S.reps,[key]:Math.round(S.peak),duration_s:+(time-S.repStart).toFixed(1)};
+        if(ex==='knee')o.hold_s=+S.hold.toFixed(1);
+        if(ex==='abd'&&S.peak<140)S.flags.add('low_rom');
+        o.flags=[...S.flags];o.landmark_confidence=+(0.9+rnd()*0.07).toFixed(2);
+        S.last=o;renderJson();
+      }
+    }
+    const cue=ps.cue;
+    ctx.fillStyle=cue?'#e6261f':'rgba(48,196,131,.18)';rr(16,584,308,42,14);ctx.fill();
+    ctx.fillStyle=cue?'#fff':'#30c483';ctx.font='800 17px Figtree, system-ui, sans-serif';ctx.textAlign='center';ctx.fillText(cue||'Good form',CW/2,611);ctx.textAlign='left';
+    if(now-lastT>90){lastT=now;
+      $('#fAng').textContent=Math.round(v)+'°';
+      $('#fPeak').textContent=(S.state==='down'?Math.round(S.peak):S.last?Math.round(Object.values(S.last)[2]):0)+'°';
+      $('#fReps').textContent=(S.reps%10||(S.reps?10:0))+' / 10';
+      const f=$('#fForm');f.textContent=cue?'Cue shown':'Good';f.style.color=cue?'var(--red)':'var(--green)';
+    }
+    if(playing&&slides[cur].id==='vision')raf=requestAnimationFrame(frame);else raf=null;
+  }
+  function renderJson(){const j=JSON.stringify(S.last,null,2);$('#fJson').textContent=j;$('#fBytes').textContent=new TextEncoder().encode(JSON.stringify(S.last)).length+' bytes'}
+  function reset(){S.reps=0;S.state='up';S.peak=0;S.last=null;S.flags=new Set();$('#fJson').textContent='Waiting for the first rep';$('#fBytes').textContent='0 bytes';t0=performance.now();tPaused=EX[ex].T*.5;$('#fAngL').textContent=EX[ex].label}
+  function start(){if(!raf&&slides[cur].id==='vision')raf=requestAnimationFrame(frame)}
+  $('#visEx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;ex=b.dataset.ex;[...$('#visEx').children].forEach(x=>x.setAttribute('aria-pressed',x===b));reset();if(!playing)frame(performance.now());});
+  $('#visPlay').addEventListener('click',()=>{playing=!playing;$('#visPlay').textContent=playing?'Pause':'Play';if(playing){t0=performance.now()-tPaused*1000;start()}else{tPaused=(performance.now()-t0)/1000}});
+  $('#visPlay').textContent=playing?'Pause':'Play';
+  reset();
+  hooks.vision=id=>{if(id==='vision'){if(playing){t0=performance.now()-tPaused*1000;start()}else frame(performance.now())}else if(playing){tPaused=(performance.now()-t0)/1000}};
+}
+
+/* ---------- stack ---------- */
+{
+  const R=[
+    ['Mobile app','var(--blue)','Flutter + native plugins','One codebase; native camera gives full-resolution frames','React Native'],
+    ['Pose estimation','var(--amber)','MediaPipe Pose Landmarker','33 landmarks on device, free under Apache 2.0','paid pose SDKs'],
+    ['Exercise logic','var(--amber)','Angle and rep rule engine','New exercises are data, so no model retraining','custom-trained models'],
+    ['Backend','var(--ink)','Python and FastAPI','Same language as the ML tooling; OpenAPI docs built in','Django'],
+    ['Data','var(--ink)','PostgreSQL + object storage','Relational clinical records, JSONB for forms','a document store'],
+    ['AI drafting','var(--red)','LLM over approved content','Every finding cites the protocol it came from','a free-form chatbot'],
+    ['Clinician portal','var(--green)','React and TypeScript','Shares API types with the backend','admin templates'],
+    ['Video','var(--green)','Managed WebRTC, India region','Swappable behind our own adapter','self-hosted servers'],
+    ['Cloud','var(--ink)','Mumbai region, containers','Indian patient data stays in India','one global region']
+  ];
+  $('#stackGrid').innerHTML=R.map(r=>`<div style="--c:${r[1]}"><span class="l">${esc(r[0])}</span><b class="c">${esc(r[2])}</b><p class="w">${esc(r[3])}</p><p class="i">Instead of ${esc(r[4])}</p></div>`).join('');
+}
+
+/* ---------- compliance ---------- */
+{
+  const C={
+    in:{law:'DPDP Act 2023, IT Act SPDI Rules, Telemedicine Guidelines, ABDM',i:[
+      ['Purpose-specific consent, withdrawn in one tap','MVP'],
+      ['Access, correction and erasure requests','MVP'],
+      ['Health records stored in India','MVP'],
+      ['Therapist ID shown; no plan without sign-off','MVP'],
+      ['Breach monitoring, DPIA and penetration test','Go'],
+      ['ABHA linking and consent-manager flows','Phase 3']]},
+    us:{law:'HIPAA Security Rule',i:[
+      ['AES-256 encryption at rest, TLS 1.3 in transit','MVP'],
+      ['Role-based access, multi-factor login, automatic session timeout','MVP'],
+      ['Immutable log of every view, edit and export of a record','MVP'],
+      ['Signed BAAs with cloud, video and notification vendors','Phase 3'],
+      ['US data region as a separate deployment','Phase 3']]},
+    eu:{law:'GDPR, with health and movement data as Article 9 special-category data',i:[
+      ['Explicit, unbundled opt-in consent (same consent model as India)','MVP'],
+      ['Data export as JSON or CSV, and an erasure pipeline (built for DPDP, reused)','MVP'],
+      ['EU data region as a separate deployment','Phase 3'],
+      ['Data protection impact assessment for the EU launch','Phase 3']]}
+  };
+  function show(r){
+    [...$('#compTabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
+    $('#compLaw').textContent=C[r].law;
+    $('#compList').innerHTML=C[r].i.map(x=>`<li><span>${esc(x[0])}</span><span class="tag ${x[1]==='Go'?'t-p2':PH[x[1]]}">${x[1]==='Phase 3'?'Before launch there':x[1]==='Go'?'Before go-live':'Built in MVP'}</span></li>`).join('');
+  }
+  $('#compTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.r)});
+  show('in');
+}
+
+/* ---------- challenges ---------- */
+{
+  const R=[
+    ['Home camera conditions vary','Live framing, distance and light checks; low-confidence frames ignored','High'],
+    ['One camera sees in 2D','Fixed camera view per exercise; validated against a goniometer in UAT','High'],
+    ['AI says more than the protocol','Approved content only, cited sources, clinician approval in the API','High'],
+    ['Budget Android phones','Model size by device tier; tested on low-end devices','Medium'],
+    ['Clinical content arrives late','Due end of week 1; content is configuration, not code','Medium'],
+    ['Medical-device boundary','Decision support only; a clinician approves every output','Medium']
+  ];
+  const cl={High:'t-red',Medium:'t-p2',Low:'t-green'};
+  $('#chalRows').innerHTML=R.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td><span class="tag ${cl[r[2]]}">${r[2]}</span></td></tr>`).join('');
+}
+
+/* ---------- market ---------- */
+{
+  const R=[
+    ['Extra hardware',['Wearable sensors','n'],['None','y'],['None','y'],['None','y']],
+    ['Intake and triage',['Programme onboarding','n'],['Varies','n'],['On a therapist call','n'],['Built in, with red flags','y']],
+    ['AI with clinician sign-off',['Clinician-led','n'],['Not core','n'],['Manual','n'],['Enforced in the API','y']],
+    ['Built for Indian rules',['US and EU focus','n'],['Varies','n'],['India-based','y'],['From day one','y']],
+    ['Client owns code and data',['No','n'],['Licensed','n'],['No','n'],['Full handover','y']]
+  ];
+  $('#mktRows').innerHTML=R.map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map((c,i)=>`<td class="${c[1]}${i===3?' us':''}">${esc(c[0])}</td>`).join('')}</tr>`).join('');
+}
+
+/* ---------- roadmap ---------- */
+{
+  const W=[
+    ['Kickoff, journeys, clinical inputs and acceptance criteria','Scope baseline and backlog','var(--blue)'],
+    ['UX for core journeys; app, API and database foundations','Approved designs, working base','var(--blue)'],
+    ['Onboarding, profile, guided capture, pain map, questionnaire','Patient intake in staging','var(--blue)'],
+    ['Pose engine for agreed movements; rules and red flags','Vision and triage prototype','var(--amber)'],
+    ['Clinician review queue, approve and edit, plan assignment','Review workflow','var(--blue)'],
+    ['Exercise plans, logging, progress, PDF, video link','Core MVP complete','var(--blue)'],
+    ['QA, clinical walkthrough, UAT, priority fixes','UAT build','var(--red)'],
+    ['Final fixes, deployment, documentation, handover','MVP release','var(--green)']
+  ];
+  const P2=[['Angle and threshold rule builder','Clinicians define new exercises: joints, angles, holds, tempo, compensation alerts'],['Asymmetry and session quality score','Left versus right ROM and an automatic quality score per session'],['Caseload triage','Adherence alerts for missed sessions and red-flag pain spikes'],['Remote prescription','Adjust target reps and angles and schedule phase milestones remotely'],['Biomechanical review','Joint-angle time series, ROM progression and pain logs per session'],['Richer tele-sessions','Screen share, in-call chat and SOAP notes saved to the patient record']];
+  const P3=[['HL7 FHIR R4 layer','REST APIs with JSON payloads for hospital systems'],['SMART on FHIR launch','Therapists open the portal from inside Epic, Cerner or Athenahealth'],['Two-way record sync','In: Patient, Condition, ServiceRequest. Out: Observation, DocumentReference'],['ABDM','ABHA ID linking and HIE consent-manager workflows'],['US and EU regions','Separate data planes, signed BAAs, DPIA'],['Launch assurance','Third-party penetration test and full API documentation']];
+  function show(p){
+    [...$('#rmTabs').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.p==p));
+    if(p==1){
+      let h=`<div class="gantt"><div class="h">Week</div><div class="h act">Work</div>${[1,2,3,4,5,6,7,8].map(i=>`<div class="h c" style="border-left:0">${i}</div>`).join('')}<div class="h ms">Milestone</div>`;
+      W.forEach((w,i)=>{h+=`<div class="wk">${i+1}</div><div class="act">${esc(w[0])}</div>${[0,1,2,3,4,5,6,7].map(j=>`<div class="c${j===1?' frz':''}">${j===i?`<i style="--c:${w[2]}"></i>`:''}</div>`).join('')}<div class="ms">${esc(w[1])}</div>`});
+      h+=`</div><p class="small" style="margin-top:14px"><span style="display:inline-block;width:14px;height:14px;background:var(--red);vertical-align:-1px"></span>&nbsp; Scope frozen after week 2; new requests go to the post-MVP backlog. Week 7 is kept for testing only.</p>`;
+      $('#rmBody').innerHTML=h;
+    }else{
+      const L=p==2?P2:P3;
+      $('#rmBody').innerHTML=`<p class="lede" style="margin:0 0 18px">${p==2?'Turns the MVP into a full clinical rehab platform for clinics, hospitals and remote monitoring.':'Connects the platform to hospital records and opens new regions.'} Timeline scoped after the MVP is validated.</p><ul class="plist">${L.map(x=>`<li><b>${esc(x[0])}</b><span>${esc(x[1])}</span></li>`).join('')}</ul>`;
+    }
+  }
+  $('#rmTabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(+b.dataset.p)});
+  show(1);
+}
+
+fromHash();
+if(!location.hash)go(0,false);
+}
+</script>
+</body>
+</html>
